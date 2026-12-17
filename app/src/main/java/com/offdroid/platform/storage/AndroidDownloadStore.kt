@@ -53,6 +53,7 @@ class AndroidDownloadStore(
     }
 
     override suspend fun exportPart(taskId: String, desiredName: String): ExportedFile = withContext(Dispatchers.IO) {
+        val context = currentCoroutineContext()
         synchronized(exportLock) {
         val treeUri = currentTreeUri()
         val rootDocId = DocumentsContract.getTreeDocumentId(treeUri)
@@ -72,7 +73,6 @@ class AndroidDownloadStore(
             if (!source.exists()) throw StorageException("本地临时文件不存在")
             val output = resolver.openOutputStream(tempUri, "w")
                 ?: throw StorageException("无法写入下载目录")
-            val context = currentCoroutineContext()
             output.use { out ->
                 FileInputStream(source).use { input ->
                     val buffer = ByteArray(64 * 1024)
