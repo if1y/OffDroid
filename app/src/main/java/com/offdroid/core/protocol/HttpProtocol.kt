@@ -192,17 +192,26 @@ class HttpProtocol(
 
     private fun requestBuilder(url: String): Request.Builder {
         val parsed = url.toHttpUrlOrNull()
-        val cleanUrl = if (parsed != null && (parsed.username.isNotEmpty() || parsed.password.isNotEmpty())) {
-            parsed.newBuilder().username("").password("").build()
+        val hasCredentials = parsed != null && (parsed.username.isNotEmpty() || parsed.password.isNotEmpty())
+        val cleanUrl = if (hasCredentials) {
+            parsed!!.newBuilder().username("").password("").build()
         } else {
             parsed
         }
+
         val builder = Request.Builder()
-            .url(cleanUrl ?: url)
-            .header("User-Agent", USER_AGENT)
-            .header("Accept-Encoding", "identity")
-        if (parsed != null && (parsed.username.isNotEmpty() || parsed.password.isNotEmpty())) {
-            builder.header("Authorization", Credentials.basic(parsed.username, parsed.password, StandardCharsets.UTF_8))
+        if (cleanUrl != null) {
+            builder.url(cleanUrl)
+        } else {
+            builder.url(url)
+        }
+        builder.header("User-Agent", USER_AGENT)
+        builder.header("Accept-Encoding", "identity")
+        if (hasCredentials) {
+            builder.header(
+                "Authorization",
+                Credentials.basic(parsed!!.username, parsed.password, StandardCharsets.UTF_8),
+            )
         }
         return builder
     }
