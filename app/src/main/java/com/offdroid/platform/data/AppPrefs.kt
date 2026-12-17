@@ -39,6 +39,12 @@ class AppPrefs(context: Context) {
         _state.value = _state.value.copy(folderUri = value)
     }
 
+    fun setToken(value: String) {
+        val clean = value.trim()
+        prefs.edit().putString(KEY_TOKEN, clean).apply()
+        _state.value = _state.value.copy(token = clean)
+    }
+
     fun rotateToken(): String {
         val token = newToken()
         prefs.edit().putString(KEY_TOKEN, token).apply()
@@ -48,12 +54,13 @@ class AppPrefs(context: Context) {
 
     private fun read(): PrefState {
         val stored = prefs.getString(KEY_TOKEN, null)
-        val token: String = if (stored.isNullOrBlank()) {
-            val fresh = newToken()
-            prefs.edit().putString(KEY_TOKEN, fresh).apply()
-            fresh
-        } else {
-            stored
+        val token: String = when (stored) {
+            null -> {
+                // Default to no password; LAN-only use. User can set one in settings.
+                prefs.edit().putString(KEY_TOKEN, "").apply()
+                ""
+            }
+            else -> stored
         }
         val port = prefs.getInt(KEY_PORT, 8080).let { if (it in 1024..65535) it else 8080 }
         return PrefState(

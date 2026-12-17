@@ -52,11 +52,13 @@ class MainActivity : Activity() {
     private lateinit var tvTasks: TextView
     private lateinit var btnOpenWeb: Button
     private lateinit var btnCopyToken: Button
+    private lateinit var btnApplyToken: Button
     private lateinit var btnPickFolder: Button
     private lateinit var btnApplyPort: Button
     private lateinit var btnBattery: Button
     private lateinit var btnExactAlarm: Button
     private lateinit var etPort: EditText
+    private lateinit var etToken: EditText
 
     private var latestSnapshot = EngineSnapshot()
     private var urls: List<String> = emptyList()
@@ -77,18 +79,22 @@ class MainActivity : Activity() {
         tvTasks = findViewById(R.id.tvTasks)
         btnOpenWeb = findViewById(R.id.btnOpenWeb)
         btnCopyToken = findViewById(R.id.btnCopyToken)
+        btnApplyToken = findViewById(R.id.btnApplyToken)
         btnPickFolder = findViewById(R.id.btnPickFolder)
         btnApplyPort = findViewById(R.id.btnApplyPort)
         btnBattery = findViewById(R.id.btnBattery)
         btnExactAlarm = findViewById(R.id.btnExactAlarm)
         etPort = findViewById(R.id.etPort)
+        etToken = findViewById(R.id.etToken)
         etPort.setText(container.prefs.port.toString())
+        etToken.setText(container.prefs.token)
 
         switchEnable.setOnCheckedChangeListener { _, checked ->
             if (!updatingSwitch) onToggle(checked)
         }
         btnPickFolder.setOnClickListener { pickFolder() }
         btnCopyToken.setOnClickListener { copyToken() }
+        btnApplyToken.setOnClickListener { applyToken() }
         btnOpenWeb.setOnClickListener { openWeb() }
         btnApplyPort.setOnClickListener { applyPort() }
         btnBattery.setOnClickListener { openBatterySettings() }
@@ -209,10 +215,24 @@ class MainActivity : Activity() {
         toast("端口已更新")
     }
 
+    private fun applyToken() {
+        val token = etToken.text.toString().trim()
+        container.prefs.setToken(token)
+        etToken.setText(token)
+        etToken.clearFocus()
+        toast(if (token.isEmpty()) "已关闭访问密码" else "访问密码已保存")
+        render()
+    }
+
     private fun copyToken() {
+        val token = container.prefs.token
+        if (token.isBlank()) {
+            toast("当前未设置访问密码")
+            return
+        }
         val manager = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        manager.setPrimaryClip(ClipData.newPlainText("OffDroid token", container.prefs.token))
-        toast("访问令牌已复制")
+        manager.setPrimaryClip(ClipData.newPlainText("OffDroid token", token))
+        toast("访问密码已复制")
     }
 
     private fun openWeb() {
@@ -221,9 +241,14 @@ class MainActivity : Activity() {
             return
         }
         val port = container.serverStatus.value.port
-        val uri = Uri.parse("http://${urls.first()}:$port/#t=${container.prefs.token}")
+        val token = container.prefs.token.trim()
+        val url = if (token.isEmpty()) {
+            "http://${urls.first()}:$port/"
+        } else {
+            "http://${urls.first()}:$port/#t=${Uri.encode(token)}"
+        }
         try {
-            startActivity(Intent(Intent.ACTION_VIEW, uri))
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
         } catch (error: Exception) {
             toast("没有可用的浏览器")
         }
@@ -285,7 +310,10 @@ class MainActivity : Activity() {
             server.running -> urls.joinToString("\n") { "http://$it:${server.port}" }
             else -> "服务未启动"
         }
-        tvToken.text = "访问令牌：${prefs.token}"
+        tvToken.text = if (prefs.token.isBlank()) "当前未设置访问密码（局域网内可直接访问）" else "当前已设置访问密码"
+        if (etToken.text.toString() != prefs.token && !etToken.hasFocus()) {
+            etToken.setText(prefs.token)
+        }
         tvFolder.text = folderText(prefs.folderUri)
 
         val error = server.error

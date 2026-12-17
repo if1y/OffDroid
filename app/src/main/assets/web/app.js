@@ -68,18 +68,19 @@
 
   async function poll() {
     clearTimeout(pollTimer);
-    if (!token || document.visibilityState !== 'visible') return;
+    if (document.visibilityState !== 'visible') return;
     try {
       const next = await api('/api/v1/state');
       state = next;
       connected = true;
       lastError = '';
+      hideGate();
       renderAll();
       schedulePoll();
     } catch (error) {
       if (error.status === 401) {
         connected = false;
-        showGate('访问令牌无效或已被更换，请重新输入。');
+        showGate('需要访问密码（可在手机 OffDroid 页面设置/查看）。如果已关闭密码，请清空后重试。');
         renderConnection();
         return;
       }
@@ -102,6 +103,7 @@
     $('tokenGate').classList.remove('hidden');
     if (message) $('gateMessage').textContent = message;
     $('tokenInput').value = '';
+    $('tokenInput').placeholder = '访问密码（无密码可留空）';
     setTimeout(() => $('tokenInput').focus(), 60);
   }
 
@@ -112,7 +114,7 @@
   function handleError(error) {
     if (error.status === 401) {
       connected = false;
-      showGate('访问令牌无效或已被更换，请重新输入。');
+      showGate('访问密码无效或已更换，请重新输入。');
       renderConnection();
       return;
     }
@@ -633,9 +635,13 @@
     $('tokenForm').addEventListener('submit', (event) => {
       event.preventDefault();
       const value = $('tokenInput').value.trim();
-      if (!value) return;
-      token = value;
-      localStorage.setItem(TOKEN_KEY, token);
+      if (value) {
+        token = value;
+        localStorage.setItem(TOKEN_KEY, token);
+      } else {
+        token = '';
+        localStorage.removeItem(TOKEN_KEY);
+      }
       connected = false;
       state = null;
       settingsDirty = false;
@@ -654,7 +660,7 @@
       $('tasks').innerHTML = '';
       $('emptyState').classList.remove('hidden');
       renderConnection();
-      showGate('已清除本机保存的令牌，请输入新的访问令牌。');
+      showGate('已清除本机保存的密码。若服务器设置了密码请输入；若未设置可留空直接连接。');
     });
 
     document.addEventListener('visibilitychange', () => {
@@ -670,12 +676,8 @@
     adoptHashToken();
     bindEvents();
     renderAll();
-    if (token) {
-      hideGate();
-      pollNow();
-    } else {
-      showGate('');
-    }
+    hideGate();
+    pollNow();
   }
 
   init();

@@ -124,7 +124,7 @@
 
     <footer class="footer">
       <span>OffDroid · 本页面仅通过局域网访问</span>
-      <button id="forgetToken" class="link-button" type="button">更换本机令牌</button>
+      <button id="forgetToken" class="link-button" type="button">清除本机密码</button>
     </footer>
   </div>
 
@@ -137,8 +137,8 @@
         </svg>
       </div>
       <h2>连接 OffDroid</h2>
-      <p id="gateMessage">请输入手机 OffDroid 配置页显示的访问令牌。也可以在手机上点击“打开管理页”自动登录。</p>
-      <input id="tokenInput" type="password" placeholder="访问令牌" aria-label="访问令牌" required>
+      <p id="gateMessage">如果手机端设置了访问密码，请在这里输入。未设置密码时可留空直接连接。</p>
+      <input id="tokenInput" type="password" placeholder="访问密码（无密码可留空）" aria-label="访问密码">
       <button class="btn btn-primary btn-block" type="submit">连接</button>
     </form>
   </div>

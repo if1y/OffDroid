@@ -161,6 +161,9 @@ class WebServer(
         path == "/" || path == "/index.html" || path == "/app.css" || path == "/app.js" || path == "/favicon.ico"
 
     private fun isAuthorized(session: IHTTPSession): Boolean {
+        val expected = tokenProvider().trim()
+        if (expected.isEmpty()) return true
+
         val now = clock()
         synchronized(authLock) {
             if (now - authWindowStart > 60_000L) {
@@ -172,7 +175,6 @@ class WebServer(
             }
         }
         val supplied = headerValue(session, "x-offdroid-token").orEmpty()
-        val expected = tokenProvider()
         val ok = supplied.isNotEmpty() && MessageDigest.isEqual(
             supplied.toByteArray(Charsets.UTF_8),
             expected.toByteArray(Charsets.UTF_8),
