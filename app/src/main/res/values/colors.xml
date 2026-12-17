@@ -1,0 +1,14 @@
+<resources>
+    <color name="bg">#0A0E14</color>
+    <color name="surface">#121821</color>
+    <color name="surface_2">#1A2330</color>
+    <color name="stroke">#243044</color>
+    <color name="primary">#5EEAD4</color>
+    <color name="primary_dark">#0F766E</color>
+    <color name="text">#E8EEF5</color>
+    <color name="text_muted">#8D9AAB</color>
+    <color name="danger">#F87171</color>
+    <color name="warning">#FBBF24</color>
+    <color name="success">#34D399</color>
+    <color name="white">#FFFFFF</color>
+</resources>
