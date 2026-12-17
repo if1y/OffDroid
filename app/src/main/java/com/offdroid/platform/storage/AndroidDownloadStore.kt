@@ -104,6 +104,8 @@ class AndroidDownloadStore(
 
     override suspend fun deleteExport(location: String) = withContext(Dispatchers.IO) {
         val uri = Uri.parse(location)
+        if (!exportExistsInternal(uri)) return@withContext
+
         val deleted = try {
             resolver.delete(uri, null, null)
         } catch (error: Exception) {
