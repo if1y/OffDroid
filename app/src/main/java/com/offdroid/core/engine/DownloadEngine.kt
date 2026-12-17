@@ -648,9 +648,6 @@ class DownloadEngine(
         if (parsed.scheme != "http" && parsed.scheme != "https") {
             throw EngineException("invalid_url", "目前只支持 http 和 https 链接", 400)
         }
-        if (parsed.username.isNotEmpty() || parsed.password.isNotEmpty()) {
-            throw EngineException("invalid_url", "暂不支持在链接中携带用户名和密码", 400)
-        }
         return url
     }
 

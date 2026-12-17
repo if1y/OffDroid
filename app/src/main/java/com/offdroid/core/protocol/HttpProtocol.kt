@@ -1,6 +1,8 @@
 package com.offdroid.core.protocol
 
 import com.offdroid.core.util.FileNames
+import okhttp3.Credentials
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
@@ -24,10 +26,7 @@ class HttpProtocol(
     }
 
     private fun probeOnce(url: String, validator: String?, control: CancelGroup): ProbeResult {
-        val builder = Request.Builder()
-            .url(url)
-            .header("User-Agent", USER_AGENT)
-            .header("Accept-Encoding", "identity")
+        val builder = requestBuilder(url)
             .header("Range", "bytes=0-0")
             .get()
         if (validator != null) builder.header("If-Range", validator)
@@ -83,10 +82,7 @@ class HttpProtocol(
     }
 
     private fun plainProbe(url: String, control: CancelGroup): ResourceMeta {
-        val request = Request.Builder()
-            .url(url)
-            .header("User-Agent", USER_AGENT)
-            .header("Accept-Encoding", "identity")
+        val request = requestBuilder(url)
             .get()
             .build()
         val (response, registration) = execute(request, control)
@@ -124,10 +120,7 @@ class HttpProtocol(
         validator: String?,
         control: CancelGroup,
     ): OpenedResource {
-        val builder = Request.Builder()
-            .url(url)
-            .header("User-Agent", USER_AGENT)
-            .header("Accept-Encoding", "identity")
+        val builder = requestBuilder(url)
             .header("Range", "bytes=$start-$endInclusive")
             .get()
         if (validator != null) builder.header("If-Range", validator)
@@ -169,10 +162,7 @@ class HttpProtocol(
     }
 
     override suspend fun openStream(url: String, control: CancelGroup): OpenedResource {
-        val request = Request.Builder()
-            .url(url)
-            .header("User-Agent", USER_AGENT)
-            .header("Accept-Encoding", "identity")
+        val request = requestBuilder(url)
             .get()
             .build()
         val (response, registration) = execute(request, control)
@@ -198,6 +188,23 @@ class HttpProtocol(
             runCatching { registration.close() }
             throw t
         }
+    }
+
+    private fun requestBuilder(url: String): Request.Builder {
+        val parsed = url.toHttpUrlOrNull()
+        val cleanUrl = if (parsed != null && (parsed.username.isNotEmpty() || parsed.password.isNotEmpty())) {
+            parsed.newBuilder().username("").password("").build()
+        } else {
+            parsed
+        }
+        val builder = Request.Builder()
+            .url(cleanUrl ?: url)
+            .header("User-Agent", USER_AGENT)
+            .header("Accept-Encoding", "identity")
+        if (parsed != null && (parsed.username.isNotEmpty() || parsed.password.isNotEmpty())) {
+            builder.header("Authorization", Credentials.basic(parsed.username, parsed.password, StandardCharsets.UTF_8))
+        }
+        return builder
     }
 
     private fun execute(request: Request, control: CancelGroup): Pair<Response, Closeable> {
