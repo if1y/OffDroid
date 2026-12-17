@@ -131,18 +131,25 @@ class AndroidDownloadStore(
         var currentUri = createdTest ?: throw StorageException("无法在该目录创建文件")
 
         try {
-            resolver.openOutputStream(currentUri, "wa")?.use { out ->
-                out.write(byteArrayOf(1, 2, 3))
+            resolver.openOutputStream(currentUri, "w")?.use { out ->
+                out.write(byteArrayOf(1, 2, 3, 4))
                 out.flush()
-            } ?: throw StorageException("该目录不支持追加写入")
-            resolver.openOutputStream(currentUri, "wa")?.use { out ->
-                out.write(byteArrayOf(4))
-                out.flush()
-            } ?: throw StorageException("该目录不支持追加写入")
-            val renamed = DocumentsContract.renameDocument(resolver, currentUri, "$testName.renamed")
-                ?: throw StorageException("该目录不支持重命名")
-            currentUri = renamed
-            resolver.delete(currentUri, null, null)
+            } ?: throw StorageException("该目录不支持写入")
+
+            val renamed = try {
+                DocumentsContract.renameDocument(resolver, currentUri, "$testName.renamed")
+            } catch (_: Exception) {
+                null
+            }
+            if (renamed != null) {
+                currentUri = renamed
+            }
+
+            val deleted = runCatching { resolver.delete(currentUri, null, null) }.getOrDefault(0) > 0
+            if (!deleted) {
+                // Best-effort cleanup; not fatal if the provider doesn't report deletion reliably.
+                runCatching { resolver.delete(currentUri, null, null) }
+            }
         } catch (error: StorageException) {
             runCatching { resolver.delete(currentUri, null, null) }
             throw error
