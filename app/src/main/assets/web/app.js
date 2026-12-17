@@ -132,21 +132,20 @@
     const pill = $('connPill');
     const text = $('connText');
     pill.classList.remove('online', 'waiting', 'offline');
-    if (!token) {
-      pill.classList.add('offline');
-      text.textContent = '未连接';
-    } else if (!connected) {
-      pill.classList.add('offline');
-      text.textContent = '已断开';
-    } else if (state && !state.windowActive) {
-      pill.classList.add('waiting');
-      text.textContent = '等待时段';
+    if (connected) {
+      if (state && !state.windowActive) {
+        pill.classList.add('waiting');
+        text.textContent = '等待时段';
+      } else {
+        pill.classList.add('online');
+        text.textContent = '已连接';
+      }
     } else {
-      pill.classList.add('online');
-      text.textContent = '运行中';
+      pill.classList.add('offline');
+      text.textContent = lastError ? '连接失败' : '连接中…';
     }
     const banner = $('banner');
-    if (!connected && token && lastError) {
+    if (!connected && lastError) {
       banner.textContent = '无法连接 OffDroid：' + lastError + '。请确认手机服务仍在运行，且本设备与手机在同一局域网。';
       banner.classList.remove('hidden');
     } else {
