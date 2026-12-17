@@ -274,7 +274,7 @@ class OffDroidService : Service() {
     }
 
     private fun loadAsset(name: String): ByteArray? = runCatching {
-        assets.open(name).use { it.readBytes() }
+        assets.open("web/$name").use { it.readBytes() }
     }.getOrNull()
 
     private fun formatSpeed(bytesPerSecond: Long): String {
